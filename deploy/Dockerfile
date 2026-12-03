@@ -1,7 +1,7 @@
 FROM freqtradeorg/freqtrade:stable
 
 # Copiar estrategia
-COPY strategies/EMAAlignmentAlerts.py /freqtrade/user_data/strategies/EMAAlignmentAlerts.py
+COPY strategies/EMACross50x240Alerts.py /freqtrade/user_data/strategies/EMACross50x240Alerts.py
 
 # Copiar config
 COPY deploy/config.json /freqtrade/user_data/config.json

@@ -29,4 +29,4 @@ with open("/tmp/config.json", "w") as destination:
     json.dump(config, destination)
 PY
 
-exec freqtrade trade --config /tmp/config.json --strategy EMAAlignmentAlerts --db-url sqlite:///:memory:
+exec freqtrade trade --config /tmp/config.json --strategy EMACross50x240Alerts --db-url sqlite:///:memory:

@@ -1,18 +1,18 @@
-# Monitor de alineación de EMAs en Dokploy
+# Monitor de cruce EMA 50/240 en Dokploy
 
 Configura la aplicación para construir desde la raíz del repositorio con
-`deploy/Dockerfile`. La imagen arranca `EMAAlignmentAlerts` en modo de
+`deploy/Dockerfile`. La imagen arranca `EMACross50x240Alerts` en modo de
 simulación con cero operaciones habilitadas.
 
 Monitorea en velas de 5 minutos los 50 perpetuos USDT de Bybit con mayor
 volumen negociado en USDT durante las últimas 24 horas. Freqtrade actualiza
 la lista cada 30 minutos mediante `VolumePairList`.
 
-- Alcista — EMA 10 > EMA 20 > EMA 50 > EMA 200.
-- Bajista — EMA 10 < EMA 20 < EMA 50 < EMA 200.
+- Alcista — EMA 50 cruza por encima de EMA 240 (`EMA50 > EMA240`).
+- Bajista — EMA 50 cruza por debajo de EMA 240 (`EMA50 < EMA240`).
 
-El aviso sale al cierre de la primera vela alineada en cada dirección.
-Los avisos se registran en los logs de la aplicación.
+El aviso sale al cierre de la primera vela donde se detecta el cruce en cada
+dirección. Los avisos se registran en los logs de la aplicación.
 
 ## Telegram
 
@@ -35,5 +35,5 @@ desplegar el Compose para aplicar la ruta.
 
 Con el despliegue automático activo, un push a la rama conectada reconstruye
 la aplicación con la nueva estrategia. También puedes usar **Build & Deploy**
-en Dokploy. En los logs de inicio deben aparecer `EMAAlignmentAlerts` y
+en Dokploy. En los logs de inicio deben aparecer `EMACross50x240Alerts` y
 `RUNNING`.
