@@ -39,6 +39,8 @@ services:
       dockerfile: Dockerfile
     container_name: ema-ranking-web
     restart: unless-stopped
+    labels:
+      traefik.docker.network: dokploy-network
     environment:
       COMPUTE_URL: http://compute:8000
     depends_on:
