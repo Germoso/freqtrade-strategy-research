@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import time
+from datetime import date
+
+import numpy as np
+import pandas as pd
+
+from ema_ranking import analyze, build_window
+from compute.app.jobs import JobManager, RunParams
+from compute.app.store import RunStore
+
+
+def _window():
+    return build_window("2026-01-01", "2026-01-10", "2026-01-05")
+
+
+def _fake_evaluate(symbol, cache, window, force_refresh=False):
+    index = window.grid
+    rng = np.random.default_rng(abs(hash(symbol)) % 2**32)
+    close = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.001, len(index)))), index=index)
+    return analyze(pd.DataFrame({"close": close, "volume": 1000.0}, index=index), window)
+
+
+def test_job_lifecycle_and_reuse(tmp_path, monkeypatch):
+    universe = tmp_path / "universe.csv"
+    universe.write_text("symbol\nAAA\nBBB\n", encoding="utf-8")
+    store = RunStore(tmp_path / "runs", keep_runs=5)
+    manager = JobManager(store, tmp_path / "cache", universe, symbol_workers=2, cooldown_seconds=0)
+    monkeypatch.setattr("compute.app.jobs.evaluate_symbol", _fake_evaluate)
+
+    meta = manager.start(RunParams(date(2026, 1, 1), date(2026, 1, 10), date(2026, 1, 5)))
+    assert meta["status"] == "queued"
+
+    for _ in range(200):
+        meta = manager.get(meta["id"])
+        if meta["status"] in {"completed", "failed", "cancelled"}:
+            break
+        time.sleep(0.02)
+    assert meta["status"] == "completed", meta
+    assert meta["summary"]["evaluated"] == 2
+    assert store.result_path(meta["id"]).exists()
+    assert store.csv_path(meta["id"]).exists()
+    assert store.series_path(meta["id"], "AAA").exists()
+
+    result = store.load_result(meta["id"])
+    assert len(result["rows"]) == 2
+    assert len(result["periods"]) == 3
+
+    reused = manager.start(RunParams(date(2026, 1, 1), date(2026, 1, 10), date(2026, 1, 5)))
+    assert reused["reused"] is True
+    assert reused["id"] == meta["id"]

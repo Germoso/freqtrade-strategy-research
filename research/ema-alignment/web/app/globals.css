@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #070a0b;
+  --color-panel: #0c1113;
+  --color-panel-2: #101719;
+  --color-line: #1b292c;
+  --color-line-bright: #2a3d40;
+  --color-mist: #e8f1ed;
+  --color-muted: #7d9791;
+  --color-dim: #4c625e;
+  --color-lime: #b8f34a;
+  --color-teal: #55e0c4;
+  --color-amber: #ffb454;
+  --color-danger: #ff6b6b;
+  --font-sans: var(--font-space), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex), ui-monospace, "SFMono-Regular", monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --grid: rgba(120, 170, 160, 0.045);
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html {
+  background: var(--color-ink);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 46px 46px;
+  background-position: center top;
+  color: var(--color-mist);
+  font-feature-settings: "ss01" on, "cv11" on;
+}
+
+::selection {
+  background: var(--color-lime);
+  color: #0a0d0b;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: #243336;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #345054;
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8;
+  }
+
+  .panel {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 38%),
+      var(--color-panel);
+    border: 1px solid var(--color-line);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  }
+
+  .panel-raised {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%),
+      var(--color-panel-2);
+    border: 1px solid var(--color-line-bright);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.04) inset,
+      0 24px 60px -40px rgba(0, 0, 0, 0.9);
+  }
+
+  .eyebrow {
+    @apply font-mono text-[10px] uppercase tracking-[0.2em] text-muted;
+  }
+
+  .field-label {
+    @apply font-mono text-[10px] uppercase tracking-[0.16em] text-muted;
+  }
+
+  .input {
+    @apply h-10 w-full rounded-none border border-line bg-ink px-3 font-mono text-sm text-mist outline-none transition-colors;
+  }
+  .input:focus {
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 1px var(--color-teal);
+  }
+  .input::-webkit-calendar-picker-indicator {
+    filter: invert(0.75) sepia(0.1) saturate(0.9);
+    cursor: pointer;
+  }
+
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 border px-4 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-primary {
+    @apply inline-flex h-10 items-center justify-center gap-2 border border-lime bg-lime px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-[#0a0d0b] transition-colors hover:border-[#d2ff82] hover:bg-[#d2ff82] disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-outline {
+    @apply inline-flex h-10 items-center justify-center gap-2 border border-line-bright bg-transparent px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-mist transition-colors hover:border-teal hover:text-teal disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-ghost {
+    @apply inline-flex h-9 items-center justify-center gap-2 border border-transparent px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted transition-colors hover:border-line hover:text-mist;
+  }
+
+  .tag {
+    @apply inline-flex items-center gap-1.5 border border-line bg-panel-2 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-left;
+  }
+  .data-table th {
+    @apply sticky top-0 z-10 whitespace-nowrap border-b border-line bg-panel px-3 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted;
+  }
+  .data-table td {
+    @apply whitespace-nowrap border-b border-line/70 px-3 py-2.5 text-sm;
+  }
+  .data-table tbody tr {
+    @apply cursor-pointer transition-colors;
+  }
+  .data-table tbody tr:hover {
+    background: rgba(85, 224, 196, 0.045);
+  }
+
+  .numeric {
+    @apply font-mono tabular-nums;
+  }
+
+  .link-underline {
+    text-decoration: underline;
+    text-decoration-color: var(--color-dim);
+    text-underline-offset: 3px;
+  }
+  .link-underline:hover {
+    text-decoration-color: var(--color-lime);
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.live-dot {
+  animation: pulse-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #101719 20%, #172124 50%, #101719 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

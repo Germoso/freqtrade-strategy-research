@@ -1,0 +1,72 @@
+name: ema-ranking
+
+services:
+  compute:
+    build:
+      context: .
+      dockerfile: compute/Dockerfile
+    container_name: ema-ranking-compute
+    restart: unless-stopped
+    environment:
+      CACHE_DIR: /data/cache
+      RUNS_DIR: /data/runs
+      UNIVERSE_CSV: /app/top50-coverage.csv
+      SYMBOL_WORKERS: "4"
+      MAX_RANGE_DAYS: "366"
+      RUN_COOLDOWN_SECONDS: "30"
+      KEEP_RUNS: "20"
+      TZ: UTC
+    volumes:
+      - ema-ranking-data:/data
+    networks:
+      - internal
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 2g
+    cpus: 2
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: ema-ranking-web
+    restart: unless-stopped
+    environment:
+      COMPUTE_URL: http://compute:8000
+    depends_on:
+      compute:
+        condition: service_healthy
+    networks:
+      - internal
+      - dokploy-network
+    expose:
+      - "3000"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - "http://127.0.0.1:3000/api/health"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 1
+
+volumes:
+  ema-ranking-data:
+
+networks:
+  internal:
+    driver: bridge
+  dokploy-network:
+    external: true
