@@ -20,9 +20,14 @@ def main():
     parser.add_argument("--start", default="2026-08-01", help="first UTC day (inclusive)")
     parser.add_argument("--end", default="2026-11-22", help="last UTC day (inclusive)")
     parser.add_argument("--split", default=None, help="first day of the second period")
+    parser.add_argument("--fast-ema", type=int, default=10, help="fast EMA period")
+    parser.add_argument("--slow-ema", type=int, default=20, help="slow EMA period")
     parser.add_argument("--out", type=Path, default=HERE / "trend-ranking.csv")
     parser.add_argument("--workers", type=int, default=12)
     args = parser.parse_args()
+
+    if not 2 <= args.fast_ema < args.slow_ema:
+        parser.error("--fast-ema must be >= 2 and lower than --slow-ema")
 
     args.cache.mkdir(parents=True, exist_ok=True)
     symbols = pd.read_csv(HERE / "top50-coverage.csv").symbol.tolist()
@@ -38,7 +43,12 @@ def main():
     def evaluate(symbol):
         try:
             periods, _ = evaluate_symbol(
-                symbol, args.cache, window, local=args.local
+                symbol,
+                args.cache,
+                window,
+                local=args.local,
+                fast_ema=args.fast_ema,
+                slow_ema=args.slow_ema,
             )
             return symbol, periods, ""
         except (requests.RequestException, ValueError) as error:

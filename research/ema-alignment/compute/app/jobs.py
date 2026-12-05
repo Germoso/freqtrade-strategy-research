@@ -19,11 +19,15 @@ from ema_ranking import build_ranking, build_window, evaluate_symbol, json_safe
 from .settings import (
     CODE_VERSION,
     DEFAULT_END,
+    DEFAULT_FAST_EMA,
     DEFAULT_MONTHS,
+    DEFAULT_SLOW_EMA,
     DEFAULT_SPLIT,
     DEFAULT_START,
     KEEP_RUNS,
+    MAX_EMA,
     MAX_RANGE_DAYS,
+    MIN_EMA,
     MIN_RANGE_DAYS,
     PERIOD_LABELS,
     RUN_COOLDOWN_SECONDS,
@@ -49,6 +53,8 @@ class RunParams:
     start: date
     end: date
     split: date | None = None
+    fast_ema: int = DEFAULT_FAST_EMA
+    slow_ema: int = DEFAULT_SLOW_EMA
     force_refresh: bool = False
 
 
@@ -83,6 +89,8 @@ def default_params(today: date | None = None) -> dict[str, str | int]:
         "end": end.isoformat(),
         "split": split.isoformat(),
         "months": DEFAULT_MONTHS,
+        "fast_ema": DEFAULT_FAST_EMA,
+        "slow_ema": DEFAULT_SLOW_EMA,
     }
 
 
@@ -130,6 +138,8 @@ class JobManager:
                 "max_range_days": MAX_RANGE_DAYS,
                 "cooldown_seconds": self.cooldown_seconds,
                 "max_series_points": 4000,
+                "min_ema": MIN_EMA,
+                "max_ema": MAX_EMA,
             },
             "universe": self.symbols,
             "universe_hash": self.universe_hash,
@@ -145,7 +155,8 @@ class JobManager:
 
     def start(self, params: RunParams, client_ip: str = "unknown") -> dict:
         window = self._window(params)
-        params_key = self._params_key(window)
+        self._validate_emas(params)
+        params_key = self._params_key(window, params)
         if not params.force_refresh:
             existing = self.store.find_completed(params_key)
             if existing:
@@ -212,7 +223,7 @@ class JobManager:
             raise InvalidParams("La fecha final no puede estar en el futuro.")
         return window
 
-    def _params_key(self, window) -> str:
+    def _params_key(self, window, params: RunParams) -> str:
         raw = "|".join(
             [
                 CODE_VERSION,
@@ -220,9 +231,17 @@ class JobManager:
                 window.start.date().isoformat(),
                 window.end.date().isoformat(),
                 window.split.date().isoformat(),
+                str(params.fast_ema),
+                str(params.slow_ema),
             ]
         )
         return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+    def _validate_emas(self, params: RunParams) -> None:
+        if not MIN_EMA <= params.fast_ema < params.slow_ema <= MAX_EMA:
+            raise InvalidParams(
+                f"Las EMAs deben cumplir {MIN_EMA} ≤ rápida < lenta ≤ {MAX_EMA}."
+            )
 
     def _new_id(self) -> str:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -239,9 +258,12 @@ class JobManager:
                 "start": params.start.isoformat(),
                 "end": params.end.isoformat(),
                 "split": window.split.date().isoformat(),
+                "fast_ema": params.fast_ema,
+                "slow_ema": params.slow_ema,
                 "force_refresh": params.force_refresh,
             },
             "params_key": params_key,
+            "ema": {"fast": params.fast_ema, "slow": params.slow_ema},
             "window": {
                 "start": window.start.isoformat(),
                 "end": window.end.isoformat(),
@@ -290,6 +312,8 @@ class JobManager:
                         self.cache_dir,
                         window,
                         force_refresh=params.force_refresh,
+                        fast_ema=params.fast_ema,
+                        slow_ema=params.slow_ema,
                     )
                     series_path = self.store.series_path(run_id, symbol)
                     series_path.parent.mkdir(parents=True, exist_ok=True)
@@ -327,6 +351,7 @@ class JobManager:
                 "generated_at": generated_at,
                 "params": meta["params"],
                 "window": meta["window"],
+                "ema": meta.get("ema", {"fast": DEFAULT_FAST_EMA, "slow": DEFAULT_SLOW_EMA}),
                 "universe": meta["universe"],
                 "periods": [
                     {"key": key, "label": label}
@@ -400,11 +425,13 @@ def series_payload(path: Path, max_points: int) -> dict | None:
         frame = sampled
     frame = frame.copy()
     frame["date"] = pd.to_datetime(frame["date"], utc=True).dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    fast_col = "ema_fast" if "ema_fast" in frame.columns else "ema10"
+    slow_col = "ema_slow" if "ema_slow" in frame.columns else "ema20"
     return {
         "dates": frame["date"].tolist(),
         "close": json_safe(frame["close"].tolist()),
-        "ema10": json_safe(frame["ema10"].tolist()),
-        "ema20": json_safe(frame["ema20"].tolist()),
+        "ema_fast": json_safe(frame[fast_col].tolist()),
+        "ema_slow": json_safe(frame[slow_col].tolist()),
         "direction": json_safe(frame["direction"].tolist()),
         "eligible": json_safe(frame["eligible"].tolist()),
         "sustained": json_safe(frame["sustained"].tolist()),
@@ -418,5 +445,6 @@ __all__ = [
     "RunBusy",
     "RunParams",
     "RunRateLimited",
+    "default_params",
     "series_payload",
 ]

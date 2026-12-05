@@ -11,7 +11,7 @@ const steps = [
   {
     icon: Calculator,
     title: "2. Alineación estricta",
-    body: "Se calculan EMA10 y EMA20 sobre segmentos continuos de cierre. Una vela es alcista si EMA10 > EMA20 y bajista si EMA10 < EMA20. Se exige alineación completa; no se usan pendientes ni umbrales adicionales.",
+    body: "Se calculan dos EMAs (rápida y lenta, 10/20 por defecto) sobre segmentos continuos de cierre. Una vela es alcista si la EMA rápida está por encima de la lenta y bajista si está por debajo. Se exige alineación estricta; no se usan pendientes ni umbrales adicionales.",
   },
   {
     icon: TimerReset,
@@ -28,12 +28,12 @@ const steps = [
 const metrics = [
   ["Sustained", "Porcentaje de velas evaluables dentro de rachas de alineación de 24+ barras. Métrica principal."],
   ["Alcista / Bajista", "Descomposición de sustained por dirección de la alineación."],
-  ["Cruces / 1.000 velas", "Cambios de signo de EMA10−EMA20. Desempata el ranking: menos rotación es mejor."],
+  ["Cruces / 1.000 velas", "Cambios de signo entre la EMA rápida y la lenta. Desempata el ranking: menos rotación es mejor."],
   ["ER mediano", "Mediana del Efficiency Ratio de Kaufman en bloques de 2 horas. Se muestrea a las :55 de cada hora impar."],
   ["Cobertura", "Porcentaje de velas de la ventana con cierre disponible."],
   ["Volumen cero", "Porcentaje de velas con volumen 0. Señala posibles datos muertos o ilíquidos."],
   ["Sustained activo", "Como sustained, pero cortando las rachas en cada vela sin volumen. Mismo denominador de velas evaluables."],
-  ["Evaluables", "Velas con EMA10 y EMA20 disponibles dentro de la ventana. Las velas de calentamiento no cuentan."],
+  ["Evaluables", "Velas con ambas EMAs disponibles dentro de la ventana. Las velas de calentamiento no cuentan."],
 ];
 
 export default function MethodologyPage() {
@@ -99,12 +99,13 @@ export default function MethodologyPage() {
         / (velas evaluables de la ventana)
 
 racha = secuencia consecutiva con la misma
-         dirección de EMA10 − EMA20`}
+         dirección de EMA rápida − EMA lenta`}
           </pre>
           <p className="mt-4 text-xs leading-relaxed text-muted">
-            Una racha se reinicia al cambiar de dirección, al aparecer un hueco de datos o al
-            empezar la ventana evaluada. El calentamiento de 3 días sirve para que las EMAs tengan
-            historia antes de la primera vela evaluable.
+            La EMA rápida y la lenta se eligen en el formulario (10/20 por defecto) y deben cumplir
+            rápida &lt; lenta. Una racha se reinicia al cambiar de dirección, al aparecer un hueco de
+            datos o al empezar la ventana evaluada. El calentamiento de 3 días sirve para que las
+            EMAs tengan historia antes de la primera vela evaluable.
           </p>
         </div>
         <div className="panel p-5">

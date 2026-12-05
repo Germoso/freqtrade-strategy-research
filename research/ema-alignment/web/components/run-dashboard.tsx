@@ -29,6 +29,10 @@ export function RunDashboard({
   config: AppConfig;
 }) {
   const [period, setPeriod] = useState<PeriodKey>("full");
+  const ema = meta.ema ?? result.ema ?? {
+    fast: meta.params.fast_ema ?? 10,
+    slow: meta.params.slow_ema ?? 20,
+  };
 
   const counts = useMemo(
     () => ({
@@ -50,6 +54,7 @@ export function RunDashboard({
                 <span className="h-1.5 w-1.5 rounded-full bg-teal" />
                 {meta.universe.count} símbolos
               </span>
+              <span className="tag">EMA {ema.fast}/{ema.slow}</span>
               {meta.reused && <span className="tag text-teal">Caché reutilizada</span>}
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-dim">
                 {meta.id}

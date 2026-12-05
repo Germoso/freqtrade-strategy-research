@@ -2,6 +2,8 @@
 
 from .core import (
     CANDLE_FREQ,
+    DEFAULT_FAST_EMA,
+    DEFAULT_SLOW_EMA,
     MIN_SUSTAINED_BARS,
     WARMUP_DAYS,
     Window,
@@ -19,6 +21,8 @@ from .core import (
 
 __all__ = [
     "CANDLE_FREQ",
+    "DEFAULT_FAST_EMA",
+    "DEFAULT_SLOW_EMA",
     "MIN_SUSTAINED_BARS",
     "WARMUP_DAYS",
     "Window",

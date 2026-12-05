@@ -24,6 +24,8 @@ CANDLE_DELTA = pd.Timedelta(minutes=5)
 MIN_SUSTAINED_BARS = 24
 WARMUP_DAYS = 3
 BYBIT_LIMIT = 1000
+DEFAULT_FAST_EMA = 10
+DEFAULT_SLOW_EMA = 20
 
 Daily = str | pd.Timestamp
 
@@ -94,8 +96,8 @@ class SignalResult:
     direction: pd.Series
     evaluable: pd.Series
     crosses: pd.Series
-    ema10: pd.Series
-    ema20: pd.Series
+    ema_fast: pd.Series
+    ema_slow: pd.Series
 
 
 def _read_feather(path: Path) -> pd.DataFrame:
@@ -251,7 +253,14 @@ def sustained(direction: pd.Series) -> pd.Series:
     return direction.where(direction.groupby(groups).transform("size").ge(MIN_SUSTAINED_BARS), 0)
 
 
-def signals(data: pd.DataFrame) -> SignalResult:
+def signals(
+    data: pd.DataFrame,
+    fast_ema: int = DEFAULT_FAST_EMA,
+    slow_ema: int = DEFAULT_SLOW_EMA,
+) -> SignalResult:
+    if not 2 <= fast_ema < slow_ema:
+        raise ValueError("EMA periods must satisfy 2 <= fast_ema < slow_ema")
+
     close = data["close"]
     segments = close.isna().cumsum()
     valid = close.dropna()
@@ -263,41 +272,51 @@ def signals(data: pd.DataFrame) -> SignalResult:
             direction=zeros,
             evaluable=pd.Series(False, index=close.index),
             crosses=pd.Series(0, index=close.index, dtype=int),
-            ema10=empty,
-            ema20=empty,
+            ema_fast=empty,
+            ema_slow=empty,
         )
 
     emas = [
         valid.groupby(segments).transform(lambda values, period=period: talib.EMA(values, timeperiod=period))
-        for period in (10, 20)
+        for period in (fast_ema, slow_ema)
     ]
-    ema10 = emas[0].reindex(close.index)
-    ema20 = emas[1].reindex(close.index)
-    signs = pd.concat([np.sign(a - b) for a, b in zip(emas, emas[1:])], axis=1)
-    evaluable = signs.notna().all(axis=1).reindex(close.index, fill_value=False)
+    ema_fast = emas[0].reindex(close.index)
+    ema_slow = emas[1].reindex(close.index)
+    spread = (ema_fast - ema_slow).rename("ema_spread")
+    evaluable = spread.notna().reindex(close.index, fill_value=False)
     direction = (
-        signs.eq(1).all(axis=1).astype(int) - signs.eq(-1).all(axis=1).astype(int)
+        spread.gt(0).astype(int) - spread.lt(0).astype(int)
     ).reindex(close.index, fill_value=0).astype(int)
-    last_sign = signs.mask(signs.eq(0)).groupby(segments).ffill()
+    last_sign = spread.mask(spread.eq(0)).groupby(segments).ffill()
     previous_sign = last_sign.groupby(segments).shift()
-    crosses = (signs * previous_sign).lt(0).sum(axis=1).reindex(close.index, fill_value=0).astype(int)
+    crosses = (spread * previous_sign).lt(0).reindex(close.index, fill_value=False).astype(int)
     return SignalResult(
         direction=direction,
         evaluable=evaluable,
         crosses=crosses,
-        ema10=ema10,
-        ema20=ema20,
+        ema_fast=ema_fast,
+        ema_slow=ema_slow,
     )
 
 
-def measures(data: pd.DataFrame, window: Window) -> dict[str, dict]:
-    periods, _ = analyze(data, window)
+def measures(
+    data: pd.DataFrame,
+    window: Window,
+    fast_ema: int = DEFAULT_FAST_EMA,
+    slow_ema: int = DEFAULT_SLOW_EMA,
+) -> dict[str, dict]:
+    periods, _ = analyze(data, window, fast_ema=fast_ema, slow_ema=slow_ema)
     return periods
 
 
-def analyze(data: pd.DataFrame, window: Window) -> tuple[dict[str, dict], pd.DataFrame]:
+def analyze(
+    data: pd.DataFrame,
+    window: Window,
+    fast_ema: int = DEFAULT_FAST_EMA,
+    slow_ema: int = DEFAULT_SLOW_EMA,
+) -> tuple[dict[str, dict], pd.DataFrame]:
     data = data.reindex(window.grid)
-    signal = signals(data)
+    signal = signals(data, fast_ema=fast_ema, slow_ema=slow_ema)
 
     distance = data.close.diff().abs().rolling(24).sum()
     er = (data.close.diff(24).abs() / distance).mask(distance.eq(0), 0)
@@ -327,8 +346,8 @@ def analyze(data: pd.DataFrame, window: Window) -> tuple[dict[str, dict], pd.Dat
     full_runs = sustained(signal.direction.loc[full_mask])
     series = pd.DataFrame(index=window.grid)
     series["close"] = data.close
-    series["ema10"] = signal.ema10
-    series["ema20"] = signal.ema20
+    series["ema_fast"] = signal.ema_fast
+    series["ema_slow"] = signal.ema_slow
     series["direction"] = signal.direction
     series["eligible"] = signal.evaluable
     series["volume"] = data.volume
@@ -345,6 +364,8 @@ def evaluate_symbol(
     force_refresh: bool = False,
     session: requests.Session | None = None,
     sleep: Callable[[float], None] = default_sleep,
+    fast_ema: int = DEFAULT_FAST_EMA,
+    slow_ema: int = DEFAULT_SLOW_EMA,
 ) -> tuple[dict[str, dict], pd.DataFrame]:
     data = candles(
         symbol,
@@ -355,7 +376,7 @@ def evaluate_symbol(
         session=session,
         sleep=sleep,
     )
-    return analyze(data, window)
+    return analyze(data, window, fast_ema=fast_ema, slow_ema=slow_ema)
 
 
 @dataclass

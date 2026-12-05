@@ -46,35 +46,47 @@ function SeriesTooltip({
   active,
   payload,
   label,
+  fast,
+  slow,
 }: {
   active?: boolean;
   payload?: Array<{ dataKey?: string; value?: number }>;
   label?: string;
+  fast: number;
+  slow: number;
 }) {
   if (!active || !payload?.length) return null;
   const close = payload.find((row) => row.dataKey === "close")?.value;
-  const ema10 = payload.find((row) => row.dataKey === "ema10")?.value;
-  const ema20 = payload.find((row) => row.dataKey === "ema20")?.value;
+  const emaFast = payload.find((row) => row.dataKey === "ema_fast")?.value;
+  const emaSlow = payload.find((row) => row.dataKey === "ema_slow")?.value;
   return (
     <div className="border border-line-bright bg-ink/95 px-3 py-2.5 shadow-2xl">
       <p className="font-mono text-[10px] text-muted">{label ? formatDateTime(label) : ""}</p>
       <div className="mt-1.5 space-y-1 font-mono text-[10px]">
         <p className="text-mist">Close: {close != null ? fmtNum(close, 4) : "—"}</p>
-        <p className="text-lime">EMA10: {ema10 != null ? fmtNum(ema10, 4) : "—"}</p>
-        <p className="text-teal">EMA20: {ema20 != null ? fmtNum(ema20, 4) : "—"}</p>
+        <p className="text-lime">EMA{fast}: {emaFast != null ? fmtNum(emaFast, 4) : "—"}</p>
+        <p className="text-teal">EMA{slow}: {emaSlow != null ? fmtNum(emaSlow, 4) : "—"}</p>
       </div>
     </div>
   );
 }
 
-export function SymbolChart({ series }: { series: SeriesPayload }) {
+export function SymbolChart({
+  series,
+  fast,
+  slow,
+}: {
+  series: SeriesPayload;
+  fast: number;
+  slow: number;
+}) {
   const data = useMemo(
     () =>
       series.dates.map((date, index) => ({
         date,
         close: series.close[index],
-        ema10: series.ema10[index],
-        ema20: series.ema20[index],
+        ema_fast: series.ema_fast[index],
+        ema_slow: series.ema_slow[index],
       })),
     [series],
   );
@@ -95,8 +107,8 @@ export function SymbolChart({ series }: { series: SeriesPayload }) {
         </div>
         <div className="flex flex-wrap gap-3 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
           <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-mist" /> Close</span>
-          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-lime" /> EMA10</span>
-          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-teal" /> EMA20</span>
+          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-lime" /> EMA{fast}</span>
+          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-teal" /> EMA{slow}</span>
         </div>
       </div>
 
@@ -137,7 +149,7 @@ export function SymbolChart({ series }: { series: SeriesPayload }) {
               width={58}
               tickFormatter={(value: number) => fmtNum(value, value >= 100 ? 0 : 2)}
             />
-            <Tooltip content={<SeriesTooltip />} />
+            <Tooltip content={<SeriesTooltip fast={fast} slow={slow} />} />
             <Line
               type="monotone"
               dataKey="close"
@@ -149,7 +161,7 @@ export function SymbolChart({ series }: { series: SeriesPayload }) {
             />
             <Line
               type="monotone"
-              dataKey="ema10"
+              dataKey="ema_fast"
               stroke="#b8f34a"
               strokeWidth={1.4}
               dot={false}
@@ -158,7 +170,7 @@ export function SymbolChart({ series }: { series: SeriesPayload }) {
             />
             <Line
               type="monotone"
-              dataKey="ema20"
+              dataKey="ema_slow"
               stroke="#55e0c4"
               strokeWidth={1.4}
               dot={false}

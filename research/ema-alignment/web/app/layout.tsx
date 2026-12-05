@@ -19,7 +19,7 @@ const sans = Space_Grotesk({
 export const metadata: Metadata = {
   title: "EMA Rank — Research de alineación 5m en Bybit",
   description:
-    "Ranking interactivo de perpetuos de Bybit por rachas sostenidas de alineación EMA10/EMA20 en velas de 5 minutos.",
+    "Ranking interactivo de perpetuos de Bybit por rachas sostenidas de alineación de EMAs configurables en velas de 5 minutos.",
   applicationName: "EMA Rank",
   robots: { index: true, follow: true },
   icons: { icon: "/favicon.svg" },

@@ -109,6 +109,11 @@ export default async function SymbolPage({
     series = null;
   }
 
+  const ema = result.ema ?? {
+    fast: result.params.fast_ema ?? 10,
+    slow: result.params.slow_ema ?? 20,
+  };
+
   return (
     <div className="shell py-8 sm:py-10">
       <Link href={`/runs/${id}`} className="btn-ghost mb-5 px-0">
@@ -126,6 +131,7 @@ export default async function SymbolPage({
             <span className="tag">R1 #{row.rank_first ?? "—"}</span>
             <span className="tag">R2 #{row.rank_second ?? "—"}</span>
             <span className="tag">Activo #{row.rank_active ?? "—"}</span>
+            <span className="tag">EMA {ema.fast}/{ema.slow}</span>
           </div>
           <p className="eyebrow mt-5">Detalle por símbolo</p>
           <h1 className="mt-1 font-mono text-4xl font-semibold tracking-tight text-mist sm:text-5xl">
@@ -160,7 +166,7 @@ export default async function SymbolPage({
 
       <div className="mt-4">
         {series ? (
-          <SymbolChart series={series} />
+          <SymbolChart series={series} fast={ema.fast} slow={ema.slow} />
         ) : (
           <div className="panel p-8 text-center text-sm text-muted">
             La serie temporal de este símbolo no está disponible en esta ejecución.

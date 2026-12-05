@@ -17,7 +17,7 @@ const metrics = [
   {
     icon: Gauge,
     title: "Sustained",
-    text: "Porcentaje de velas evaluables dentro de rachas de alineación EMA10/EMA20 de 24 barras o más.",
+    text: "Porcentaje de velas evaluables dentro de rachas de alineación de las EMAs configuradas (10/20 por defecto) de 24 barras o más.",
     accent: "text-lime",
   },
   {
@@ -63,7 +63,7 @@ export function EmptyLanding({ config }: { config: AppConfig }) {
           </h1>
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Ranking interactivo de los 50 perpetuos de Bybit con mayor cobertura del estudio.
-            Calcula qué símbolos mantienen la alineación EMA10/EMA20 durante más tiempo y con
+            Calcula qué símbolos mantienen la alineación de sus EMAs durante más tiempo y con
             menos rotación, sobre velas de 5 minutos.
           </p>
 
@@ -143,7 +143,7 @@ export function EmptyLanding({ config }: { config: AppConfig }) {
             icon: TimerReset,
             step: "02",
             title: "Calcula",
-            text: "EMA10 y EMA20 por segmentos continuos. Cada racha de alineación estricta de 24+ barras cuenta para el ranking.",
+            text: "EMA rápida y lenta por segmentos continuos. Cada racha de alineación estricta de 24+ barras cuenta para el ranking.",
           },
           {
             icon: Gauge,

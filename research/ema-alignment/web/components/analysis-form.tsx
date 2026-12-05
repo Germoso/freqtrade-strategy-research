@@ -34,6 +34,8 @@ export function AnalysisForm({
   const [start, setStart] = useState(config.defaults.start);
   const [end, setEnd] = useState(config.defaults.end);
   const [split, setSplit] = useState(config.defaults.split);
+  const [fastEma, setFastEma] = useState(String(config.defaults.fast_ema));
+  const [slowEma, setSlowEma] = useState(String(config.defaults.slow_ema));
   const [forceRefresh, setForceRefresh] = useState(false);
   const [splitTouched, setSplitTouched] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -77,6 +79,23 @@ export function AnalysisForm({
       return;
     }
 
+    const fast = Number(fastEma);
+    const slow = Number(slowEma);
+    if (!Number.isInteger(fast) || !Number.isInteger(slow)) {
+      setError("Las EMAs deben ser números enteros.");
+      return;
+    }
+    if (fast < config.limits.min_ema || slow > config.limits.max_ema) {
+      setError(
+        `Las EMAs deben estar entre ${config.limits.min_ema} y ${config.limits.max_ema}.`,
+      );
+      return;
+    }
+    if (fast >= slow) {
+      setError("La EMA rápida debe ser menor que la EMA lenta.");
+      return;
+    }
+
     setLoading(true);
     try {
       const response = await fetch("/api/runs", {
@@ -86,6 +105,8 @@ export function AnalysisForm({
           start,
           end,
           split,
+          fast_ema: fast,
+          slow_ema: slow,
           force_refresh: forceRefresh,
         }),
       });
@@ -159,6 +180,38 @@ export function AnalysisForm({
         </label>
       </div>
 
+      <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="field-label">EMA rápida</span>
+          <input
+            className="input mt-1.5"
+            type="number"
+            min={config.limits.min_ema}
+            max={config.limits.max_ema}
+            step={1}
+            value={fastEma}
+            onChange={(event) => setFastEma(event.target.value)}
+            required
+          />
+        </label>
+        <label className="block">
+          <span className="field-label">EMA lenta</span>
+          <input
+            className="input mt-1.5"
+            type="number"
+            min={config.limits.min_ema}
+            max={config.limits.max_ema}
+            step={1}
+            value={slowEma}
+            onChange={(event) => setSlowEma(event.target.value)}
+            required
+          />
+        </label>
+      </div>
+      <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.1em] text-dim">
+        La EMA rápida debe ser menor que la lenta.
+      </p>
+
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-muted">
         <span className="numeric">
           {rangeDays > 0 ? `${rangeDays} días` : "—"}
@@ -182,6 +235,8 @@ export function AnalysisForm({
             setStart(config.defaults.start);
             setEnd(config.defaults.end);
             setSplit(config.defaults.split);
+            setFastEma(String(config.defaults.fast_ema));
+            setSlowEma(String(config.defaults.slow_ema));
             setSplitTouched(true);
           }}
         >

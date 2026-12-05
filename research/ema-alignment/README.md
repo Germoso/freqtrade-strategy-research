@@ -138,6 +138,10 @@ La web queda en `http://localhost:3000`. La primera vez, el override crea la red
 | `DEFAULT_START` | vacío | Fecha inicial fija opcional; anula la ventana dinámica |
 | `DEFAULT_END` | vacío | Fecha final fija opcional; anula la ventana dinámica |
 | `DEFAULT_SPLIT` | vacío | Corte fijo opcional; por defecto, punto medio |
+| `DEFAULT_FAST_EMA` | `10` | EMA rápida por defecto |
+| `DEFAULT_SLOW_EMA` | `20` | EMA lenta por defecto |
+| `MIN_EMA` | `2` | Periodo mínimo permitido para las EMAs |
+| `MAX_EMA` | `500` | Periodo máximo permitido para las EMAs |
 
 `web`:
 
@@ -157,7 +161,7 @@ ventanas reutilizan la caché y terminan en segundos si el rango ya está descar
 GET    /health
 GET    /api/config
 GET    /api/runs
-POST   /api/runs                     {start, end, split, force_refresh}
+POST   /api/runs                     {start, end, split, fast_ema, slow_ema, force_refresh}
 GET    /api/runs/latest
 GET    /api/runs/{id}
 GET    /api/runs/{id}/result
@@ -167,7 +171,8 @@ POST   /api/runs/{id}/cancel
 ```
 
 Las fechas son días UTC inclusivos. El servicio calcula internamente el fin exclusivo y el
-calentamiento de 3 días. `split` es el primer día del segundo tramo.
+calentamiento de 3 días. `split` es el primer día del segundo tramo. `fast_ema` y `slow_ema`
+definen la alineación (10/20 por defecto) y deben cumplir `2 ≤ fast_ema < slow_ema`.
 
 ## Seguridad y límites
 

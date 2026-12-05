@@ -36,6 +36,8 @@ class RunRequest(BaseModel):
     start: date | None = None
     end: date | None = None
     split: date | None = None
+    fast_ema: int | None = None
+    slow_ema: int | None = None
     force_refresh: bool = False
 
 
@@ -79,6 +81,8 @@ def create_run(payload: RunRequest, request: Request):
         start=payload.start or date.fromisoformat(str(defaults["start"])),
         end=payload.end or date.fromisoformat(str(defaults["end"])),
         split=payload.split,
+        fast_ema=payload.fast_ema if payload.fast_ema is not None else int(defaults["fast_ema"]),
+        slow_ema=payload.slow_ema if payload.slow_ema is not None else int(defaults["slow_ema"]),
         force_refresh=payload.force_refresh,
     )
     try:
