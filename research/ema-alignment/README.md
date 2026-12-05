@@ -134,6 +134,10 @@ La web queda en `http://localhost:3000`. La primera vez, el override crea la red
 | `MIN_RANGE_DAYS` | `2` | Ventana mínima |
 | `RUN_COOLDOWN_SECONDS` | `30` | Espera entre ejecuciones nuevas |
 | `KEEP_RUNS` | `20` | Ejecuciones conservadas |
+| `DEFAULT_MONTHS` | `3` | Meses por defecto del formulario, contados desde hoy UTC |
+| `DEFAULT_START` | vacío | Fecha inicial fija opcional; anula la ventana dinámica |
+| `DEFAULT_END` | vacío | Fecha final fija opcional; anula la ventana dinámica |
+| `DEFAULT_SPLIT` | vacío | Corte fijo opcional; por defecto, punto medio |
 
 `web`:
 

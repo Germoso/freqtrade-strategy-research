@@ -109,7 +109,8 @@ export function AnalysisForm({
             Elegir ventana de evaluación
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Velas de 5m de Bybit. Calentamiento automático de 3 días antes del inicio.
+            Por defecto, los últimos {config.defaults.months} meses. Calentamiento automático de 3
+            días antes del inicio.
           </p>
         </div>
         <span className="tag shrink-0">
@@ -184,7 +185,7 @@ export function AnalysisForm({
             setSplitTouched(true);
           }}
         >
-          Ventana del informe
+          Últimos {config.defaults.months} meses
         </button>
         {rangeDays > config.limits.max_range_days && (
           <span className="text-danger">Máximo {config.limits.max_range_days} días</span>

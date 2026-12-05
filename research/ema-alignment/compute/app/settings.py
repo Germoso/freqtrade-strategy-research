@@ -16,9 +16,12 @@ SYMBOL_WORKERS = int(os.getenv("SYMBOL_WORKERS", "4"))
 KEEP_RUNS = int(os.getenv("KEEP_RUNS", "20"))
 MAX_SERIES_POINTS = int(os.getenv("MAX_SERIES_POINTS", "4000"))
 
-DEFAULT_START = os.getenv("DEFAULT_START", "2026-08-01")
-DEFAULT_END = os.getenv("DEFAULT_END", "2026-11-22")
-DEFAULT_SPLIT = os.getenv("DEFAULT_SPLIT", "2026-10-01")
+DEFAULT_MONTHS = max(1, int(os.getenv("DEFAULT_MONTHS", "3")))
+# Optional fixed window. When unset, the window ends today (UTC) and starts
+# DEFAULT_MONTHS calendar months earlier.
+DEFAULT_START = os.getenv("DEFAULT_START") or None
+DEFAULT_END = os.getenv("DEFAULT_END") or None
+DEFAULT_SPLIT = os.getenv("DEFAULT_SPLIT") or None
 
 CODE_VERSION = "1"
 

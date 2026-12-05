@@ -19,6 +19,7 @@ from ema_ranking import build_ranking, build_window, evaluate_symbol, json_safe
 from .settings import (
     CODE_VERSION,
     DEFAULT_END,
+    DEFAULT_MONTHS,
     DEFAULT_SPLIT,
     DEFAULT_START,
     KEEP_RUNS,
@@ -55,6 +56,34 @@ def _date(value: date | str) -> date:
     if isinstance(value, date):
         return value
     return date.fromisoformat(value)
+
+
+def default_params(today: date | None = None) -> dict[str, str | int]:
+    """Default window: the last DEFAULT_MONTHS calendar months, ending today UTC.
+
+    ``DEFAULT_START``/``DEFAULT_END``/``DEFAULT_SPLIT`` still override this when
+    set explicitly, which keeps the original study window reproducible.
+    """
+
+    end = date.fromisoformat(DEFAULT_END) if DEFAULT_END else (today or datetime.now(timezone.utc).date())
+    if DEFAULT_START:
+        start = date.fromisoformat(DEFAULT_START)
+    else:
+        start = (pd.Timestamp(end) - pd.DateOffset(months=DEFAULT_MONTHS)).date()
+
+    window = build_window(start, end)
+    if DEFAULT_SPLIT:
+        split = date.fromisoformat(DEFAULT_SPLIT)
+        build_window(start, end, split)
+    else:
+        split = window.split.date()
+
+    return {
+        "start": start.isoformat(),
+        "end": end.isoformat(),
+        "split": split.isoformat(),
+        "months": DEFAULT_MONTHS,
+    }
 
 
 def load_universe(path: Path) -> list[str]:
@@ -95,11 +124,7 @@ class JobManager:
         with self._lock:
             active = self._active["id"] if self._active else None
         return {
-            "defaults": {
-                "start": DEFAULT_START,
-                "end": DEFAULT_END,
-                "split": DEFAULT_SPLIT,
-            },
+            "defaults": default_params(),
             "limits": {
                 "min_range_days": MIN_RANGE_DAYS,
                 "max_range_days": MAX_RANGE_DAYS,

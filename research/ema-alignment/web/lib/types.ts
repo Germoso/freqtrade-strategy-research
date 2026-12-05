@@ -88,7 +88,7 @@ export interface SeriesPayload {
 }
 
 export interface AppConfig {
-  defaults: { start: string; end: string; split: string };
+  defaults: { start: string; end: string; split: string; months: number };
   limits: {
     min_range_days: number;
     max_range_days: number;

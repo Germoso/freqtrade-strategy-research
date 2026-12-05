@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ema_ranking import analyze, build_window
-from compute.app.jobs import JobManager, RunParams
+from compute.app.jobs import JobManager, RunParams, default_params
 from compute.app.store import RunStore
 
 
@@ -20,6 +20,14 @@ def _fake_evaluate(symbol, cache, window, force_refresh=False):
     rng = np.random.default_rng(abs(hash(symbol)) % 2**32)
     close = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.001, len(index)))), index=index)
     return analyze(pd.DataFrame({"close": close, "volume": 1000.0}, index=index), window)
+
+
+def test_default_params_last_months():
+    params = default_params(date(2026, 12, 5))
+    assert params["end"] == "2026-12-05"
+    assert params["start"] == "2026-09-05"
+    assert params["months"] == 3
+    assert params["start"] < params["split"] < params["end"]
 
 
 def test_job_lifecycle_and_reuse(tmp_path, monkeypatch):

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from .jobs import (
     InvalidParams,
@@ -13,13 +13,11 @@ from .jobs import (
     RunBusy,
     RunParams,
     RunRateLimited,
+    default_params,
     series_payload,
 )
 from .settings import (
     CACHE_DIR,
-    DEFAULT_END,
-    DEFAULT_SPLIT,
-    DEFAULT_START,
     KEEP_RUNS,
     MAX_SERIES_POINTS,
     PERIOD_LABELS,
@@ -35,9 +33,9 @@ manager = JobManager(store, CACHE_DIR, UNIVERSE_CSV, symbol_workers=SYMBOL_WORKE
 
 
 class RunRequest(BaseModel):
-    start: date = Field(default_factory=lambda: date.fromisoformat(DEFAULT_START))
-    end: date = Field(default_factory=lambda: date.fromisoformat(DEFAULT_END))
-    split: date | None = Field(default_factory=lambda: date.fromisoformat(DEFAULT_SPLIT))
+    start: date | None = None
+    end: date | None = None
+    split: date | None = None
     force_refresh: bool = False
 
 
@@ -76,9 +74,10 @@ def list_runs():
 
 @app.post("/api/runs")
 def create_run(payload: RunRequest, request: Request):
+    defaults = default_params()
     params = RunParams(
-        start=payload.start,
-        end=payload.end,
+        start=payload.start or date.fromisoformat(str(defaults["start"])),
+        end=payload.end or date.fromisoformat(str(defaults["end"])),
         split=payload.split,
         force_refresh=payload.force_refresh,
     )
