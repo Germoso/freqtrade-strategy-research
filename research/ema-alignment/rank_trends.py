@@ -1,4 +1,4 @@
-"""Rank the fixed Bybit universe by sustained 5-minute EMA alignment."""
+"""Rank the fixed Bybit universe by sustained EMA alignment."""
 
 import argparse
 import sys
@@ -22,6 +22,11 @@ def main():
     parser.add_argument("--split", default=None, help="first day of the second period")
     parser.add_argument("--fast-ema", type=int, default=10, help="fast EMA period")
     parser.add_argument("--slow-ema", type=int, default=20, help="slow EMA period")
+    parser.add_argument(
+        "--timeframe",
+        default="5m",
+        help="candle timeframe (1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h)",
+    )
     parser.add_argument("--out", type=Path, default=HERE / "trend-ranking.csv")
     parser.add_argument("--workers", type=int, default=12)
     args = parser.parse_args()
@@ -32,7 +37,13 @@ def main():
     args.cache.mkdir(parents=True, exist_ok=True)
     symbols = pd.read_csv(HERE / "top50-coverage.csv").symbol.tolist()
     try:
-        window = build_window(args.start, args.end, args.split)
+        window = build_window(
+            args.start,
+            args.end,
+            args.split,
+            timeframe=args.timeframe,
+            slow_ema=args.slow_ema,
+        )
     except ValueError as error:
         parser.error(str(error))
 

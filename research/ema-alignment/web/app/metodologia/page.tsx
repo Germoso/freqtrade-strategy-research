@@ -6,7 +6,7 @@ const steps = [
   {
     icon: Database,
     title: "1. Velas de Bybit",
-    body: "Se descargan velas de 5 minutos del mercado linear de Bybit para el universo fijo de 50 símbolos. La ventana se evalúa en UTC y se añaden 3 días previos como calentamiento de las EMAs.",
+    body: "Se descargan velas de la temporalidad elegida (5m por defecto) del mercado linear de Bybit para el universo fijo de 50 símbolos. La ventana se evalúa en UTC y se añade un calentamiento previo de al menos 3 días o EMA lenta + 5 barras.",
   },
   {
     icon: Calculator,
@@ -16,7 +16,7 @@ const steps = [
   {
     icon: TimerReset,
     title: "3. Rachas de 24 barras",
-    body: "Se agrupan velas consecutivas con la misma dirección. Solo cuentan las rachas de 24 barras o más (2 horas en 5m). El resto se considera 0. Sustained es el porcentaje de velas evaluables que caen dentro de esas rachas.",
+    body: "Se agrupan velas consecutivas con la misma dirección. Solo cuentan las rachas de 24 barras o más (2 horas en 5m, 4 días en 4h). El resto se considera 0. Sustained es el porcentaje de velas evaluables que caen dentro de esas rachas.",
   },
   {
     icon: Split,
@@ -29,7 +29,7 @@ const metrics = [
   ["Sustained", "Porcentaje de velas evaluables dentro de rachas de alineación de 24+ barras. Métrica principal."],
   ["Alcista / Bajista", "Descomposición de sustained por dirección de la alineación."],
   ["Cruces / 1.000 velas", "Cambios de signo entre la EMA rápida y la lenta. Desempata el ranking: menos rotación es mejor."],
-  ["ER mediano", "Mediana del Efficiency Ratio de Kaufman en bloques de 2 horas. Se muestrea a las :55 de cada hora impar."],
+  ["ER mediano", "Mediana del Efficiency Ratio de Kaufman en bloques de 24 velas. Se muestrea una vez por bloque."],
   ["Cobertura", "Porcentaje de velas de la ventana con cierre disponible."],
   ["Volumen cero", "Porcentaje de velas con volumen 0. Señala posibles datos muertos o ilíquidos."],
   ["Sustained activo", "Como sustained, pero cortando las rachas en cada vela sin volumen. Mismo denominador de velas evaluables."],
@@ -104,8 +104,8 @@ racha = secuencia consecutiva con la misma
           <p className="mt-4 text-xs leading-relaxed text-muted">
             La EMA rápida y la lenta se eligen en el formulario (10/20 por defecto) y deben cumplir
             rápida &lt; lenta. Una racha se reinicia al cambiar de dirección, al aparecer un hueco de
-            datos o al empezar la ventana evaluada. El calentamiento de 3 días sirve para que las
-            EMAs tengan historia antes de la primera vela evaluable.
+            datos o al empezar la ventana evaluada. El calentamiento (al menos 3 días o EMA lenta +
+            5 barras) sirve para que las EMAs tengan historia antes de la primera vela evaluable.
           </p>
         </div>
         <div className="panel p-5">
@@ -117,8 +117,8 @@ racha = secuencia consecutiva con la misma
        para i en (t−23..t)`}
           </pre>
           <p className="mt-4 text-xs leading-relaxed text-muted">
-            El ER se muestrea en bloques fijos de 2 horas y se resume con la mediana del período.
-            Un ER alto indica un recorrido más limpio; uno bajo, más ida y vuelta.
+            El ER se muestrea una vez por cada bloque de 24 velas y se resume con la mediana del
+            período. Un ER alto indica un recorrido más limpio; uno bajo, más ida y vuelta.
           </p>
         </div>
       </section>

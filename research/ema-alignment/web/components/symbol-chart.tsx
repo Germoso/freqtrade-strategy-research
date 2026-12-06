@@ -75,10 +75,12 @@ export function SymbolChart({
   series,
   fast,
   slow,
+  timeframe,
 }: {
   series: SeriesPayload;
   fast: number;
   slow: number;
+  timeframe: string;
 }) {
   const data = useMemo(
     () =>
@@ -102,7 +104,8 @@ export function SymbolChart({
           <p className="eyebrow">Serie de la ventana</p>
           <h2 className="mt-1 text-lg font-semibold text-mist">Precio y alineación EMA</h2>
           <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            Zonas sombreadas: rachas sostenidas de 24+ barras. Verde = alcista, ámbar = bajista.
+            Zonas sombreadas: rachas sostenidas de 24+ barras de {timeframe}. Verde = alcista,
+            ámbar = bajista.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">

@@ -113,6 +113,8 @@ export default async function SymbolPage({
     fast: result.params.fast_ema ?? 10,
     slow: result.params.slow_ema ?? 20,
   };
+  const timeframe =
+    result.timeframe ?? result.params.timeframe ?? result.window.timeframe ?? "5m";
 
   return (
     <div className="shell py-8 sm:py-10">
@@ -132,6 +134,7 @@ export default async function SymbolPage({
             <span className="tag">R2 #{row.rank_second ?? "—"}</span>
             <span className="tag">Activo #{row.rank_active ?? "—"}</span>
             <span className="tag">EMA {ema.fast}/{ema.slow}</span>
+            <span className="tag">{timeframe}</span>
           </div>
           <p className="eyebrow mt-5">Detalle por símbolo</p>
           <h1 className="mt-1 font-mono text-4xl font-semibold tracking-tight text-mist sm:text-5xl">
@@ -139,7 +142,7 @@ export default async function SymbolPage({
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
             {formatRange(result.window.start, result.window.end)} · corte{" "}
-            {formatDate(result.window.split)} · {fmtInt(result.window.bars)} velas de 5m.
+            {formatDate(result.window.split)} · {fmtInt(result.window.bars)} velas de {timeframe}.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -166,7 +169,7 @@ export default async function SymbolPage({
 
       <div className="mt-4">
         {series ? (
-          <SymbolChart series={series} fast={ema.fast} slow={ema.slow} />
+          <SymbolChart series={series} fast={ema.fast} slow={ema.slow} timeframe={timeframe} />
         ) : (
           <div className="panel p-8 text-center text-sm text-muted">
             La serie temporal de este símbolo no está disponible en esta ejecución.

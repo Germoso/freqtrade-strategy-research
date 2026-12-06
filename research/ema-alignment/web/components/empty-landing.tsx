@@ -35,7 +35,7 @@ const metrics = [
   {
     icon: BarChart3,
     title: "ER mediano",
-    text: "Efficiency Ratio de Kaufman en bloques de dos horas. Mide cuánto se mueve el precio por unidad de recorrido.",
+    text: "Efficiency Ratio de Kaufman en bloques de 24 velas. Mide cuánto se mueve el precio por unidad de recorrido.",
     accent: "text-mist",
   },
 ];
@@ -52,7 +52,7 @@ export function EmptyLanding({ config }: { config: AppConfig }) {
             </span>
             <span className="tag">
               <Database className="h-3 w-3" />
-              Bybit linear · 5m
+              Bybit linear · {config.defaults.timeframe}
             </span>
           </div>
 
@@ -64,13 +64,13 @@ export function EmptyLanding({ config }: { config: AppConfig }) {
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Ranking interactivo de los 50 perpetuos de Bybit con mayor cobertura del estudio.
             Calcula qué símbolos mantienen la alineación de sus EMAs durante más tiempo y con
-            menos rotación, sobre velas de 5 minutos.
+            menos rotación, sobre velas de temporalidad configurable.
           </p>
 
           <div className="mt-8 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
             {[
               { value: String(config.universe.length), label: "símbolos" },
-              { value: "5m", label: "temporalidad" },
+              { value: config.defaults.timeframe, label: "por defecto" },
               { value: "24", label: "velas mínimas" },
               { value: "UTC", label: "zona horaria" },
             ].map((item) => (
@@ -95,11 +95,12 @@ export function EmptyLanding({ config }: { config: AppConfig }) {
 
           <div className="mt-10 border-l-2 border-line-bright pl-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-dim">
-              La primera ejecución descarga ~{config.universe.length * 34} peticiones de velas
+              La primera ejecución descarga el histórico de velas
             </p>
             <p className="mt-2 max-w-lg text-xs leading-relaxed text-muted">
-              La caché es persistente: las ventanas posteriores reutilizan las velas ya descargadas.
-              El cálculo corre en un servicio aparte y la interfaz muestra el progreso en vivo.
+              La caché es persistente y se guarda por temporalidad: las ventanas posteriores
+              reutilizan las velas ya descargadas. El cálculo corre en un servicio aparte y la
+              interfaz muestra el progreso en vivo.
             </p>
           </div>
         </section>
@@ -137,7 +138,7 @@ export function EmptyLanding({ config }: { config: AppConfig }) {
             icon: Layers3,
             step: "01",
             title: "Descarga",
-            text: "Se piden velas de 5m a Bybit para el universo fijo y la ventana elegida. Solo se descarga lo que falta.",
+            text: "Se piden velas de la temporalidad elegida a Bybit para el universo fijo y la ventana elegida. Solo se descarga lo que falta.",
           },
           {
             icon: TimerReset,

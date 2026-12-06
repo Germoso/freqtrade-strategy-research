@@ -40,6 +40,8 @@ export function KpiGrid({ meta, result }: { meta: RunMeta; result: RunResult }) 
   const medianCoverage = median(full.map((period) => period.coverage));
   const medianActive = median(full.map((period) => period.sustained_active));
   const summary = result.summary ?? meta.summary;
+  const timeframe =
+    meta.timeframe ?? meta.params.timeframe ?? meta.window.timeframe ?? "5m";
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
@@ -66,7 +68,7 @@ export function KpiGrid({ meta, result }: { meta: RunMeta; result: RunResult }) 
       <Kpi
         label="Ventana"
         value={formatRange(meta.window.start, meta.window.end)}
-        detail={`${fmtInt(meta.window.bars)} velas de 5m · UTC`}
+        detail={`${fmtInt(meta.window.bars)} velas de ${timeframe} · UTC`}
         icon={<CalendarRange className="h-4 w-4" />}
       />
       <Kpi

@@ -33,6 +33,8 @@ export function RunDashboard({
     fast: meta.params.fast_ema ?? 10,
     slow: meta.params.slow_ema ?? 20,
   };
+  const timeframe =
+    meta.timeframe ?? meta.params.timeframe ?? meta.window.timeframe ?? "5m";
 
   const counts = useMemo(
     () => ({
@@ -55,6 +57,7 @@ export function RunDashboard({
                 {meta.universe.count} símbolos
               </span>
               <span className="tag">EMA {ema.fast}/{ema.slow}</span>
+              <span className="tag">{timeframe}</span>
               {meta.reused && <span className="tag text-teal">Caché reutilizada</span>}
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-dim">
                 {meta.id}
@@ -66,7 +69,7 @@ export function RunDashboard({
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
               {formatRange(meta.window.start, meta.window.end)} · corte en{" "}
-              {formatDate(meta.window.split)} · {fmtInt(meta.window.bars)} velas de 5m.
+              {formatDate(meta.window.split)} · {fmtInt(meta.window.bars)} velas de {timeframe}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

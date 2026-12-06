@@ -16,7 +16,7 @@ export function SiteHeader() {
               EMA<span className="text-lime">//</span>RANK
             </span>
             <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.22em] text-dim">
-              Bybit · 5m alignment
+              Bybit · EMA alignment
             </span>
           </span>
         </Link>

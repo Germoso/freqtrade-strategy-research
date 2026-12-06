@@ -26,7 +26,8 @@ function RunRow({ run }: { run: RunMeta }) {
           {formatRange(run.window.start, run.window.end)}
         </p>
         <p className="mt-1 text-[11px] text-muted">
-          Corte {formatDate(run.window.split)} · {fmtInt(run.window.bars)} velas
+          Corte {formatDate(run.window.split)} · {fmtInt(run.window.bars)} velas de{" "}
+          {run.timeframe ?? run.params.timeframe ?? run.window.timeframe ?? "5m"}
         </p>
       </div>
       <div className="text-xs text-muted">

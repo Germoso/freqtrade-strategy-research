@@ -37,6 +37,34 @@ def test_window_midpoint_and_validation():
         build_window("2026-01-10", "2026-01-01")
     with pytest.raises(ValueError):
         build_window("2026-01-01", "2026-01-10", "2026-01-11")
+    with pytest.raises(ValueError):
+        build_window("2026-01-01", "2026-01-10", timeframe="7m")
+
+
+@pytest.mark.parametrize(
+    ("timeframe", "freq", "bars_per_day"),
+    [
+        ("1m", "1min", 1440),
+        ("3m", "3min", 480),
+        ("15m", "15min", 96),
+        ("30m", "30min", 48),
+        ("1h", "1h", 24),
+        ("2h", "2h", 12),
+        ("4h", "4h", 6),
+    ],
+)
+def test_window_timeframes(timeframe, freq, bars_per_day):
+    window = build_window("2026-01-01", "2026-01-04", timeframe=timeframe)
+    assert window.timeframe == timeframe
+    assert pd.tseries.frequencies.to_offset(window.grid.freqstr) == pd.tseries.frequencies.to_offset(freq)
+    # Four evaluation days plus the default three days of warmup.
+    assert len(window.grid) == 7 * bars_per_day
+
+
+def test_window_warmup_grows_for_long_emas():
+    window = build_window("2026-01-10", "2026-01-20", timeframe="4h", slow_ema=200)
+    assert window.grid[0] <= pd.Timestamp("2026-01-01", tz="UTC")
+    assert window.bar_delta == pd.Timedelta(hours=4)
 
 
 def _frame(window):
@@ -66,8 +94,9 @@ def test_candles_cache_and_download(monkeypatch, tmp_path):
     grid = window.grid[:10]
     calls = {"count": 0}
 
-    def fake_download(session, symbol, start_ms, end_ms, sleep, retries=4):
+    def fake_download(session, symbol, start_ms, end_ms, sleep, interval="5", retries=4):
         calls["count"] += 1
+        calls["interval"] = interval
         stamps = grid.as_unit("ms").asi8
         return [[int(stamp), 1, 1, 1, 100.0 + i, 10.0, 0] for i, stamp in enumerate(stamps)]
 
@@ -76,11 +105,18 @@ def test_candles_cache_and_download(monkeypatch, tmp_path):
     assert len(data) == 10
     assert data.close.iloc[0] == 100.0
     assert calls["count"] == 1
-    assert (tmp_path / "TEST.feather").exists()
+    assert calls["interval"] == "5"
+    assert (tmp_path / "TEST-5m.feather").exists()
 
     data2 = candles("TEST", tmp_path, grid)
     assert len(data2) == 10
     assert calls["count"] == 1
+
+    data3 = candles("TEST", tmp_path, grid, timeframe="1h")
+    assert len(data3) == 10
+    assert calls["interval"] == "60"
+    assert calls["count"] == 2
+    assert (tmp_path / "TEST-1h.feather").exists()
 
 
 def test_ranking_ties_and_period_ranks():

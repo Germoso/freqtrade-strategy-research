@@ -27,10 +27,11 @@ alineaciones que atraviesan velas sin operaciones.
 
 La carpeta `web/` contiene un dashboard Next.js y la carpeta `compute/`
 un servicio FastAPI que reutiliza este mismo núcleo (`ema_ranking/core.py`).
-Permite elegir ventana, fecha de corte y periodos de EMA, lanzar el cálculo
-bajo demanda y explorar ranking, tramos y series por símbolo. El despliegue
-en Dokploy está documentado en `README.md`.
+Permite elegir ventana, fecha de corte, periodos de EMA y temporalidad de las
+velas, lanzar el cálculo bajo demanda y explorar ranking, tramos y series por
+símbolo. El despliegue en Dokploy está documentado en `README.md`.
 
-El CLI ahora acepta `--start`, `--end`, `--split`, `--fast-ema` y `--slow-ema`
-(fechas UTC inclusivas) además de `--cache` y `--local`. Sin esos argumentos
-reproduce la ventana y las EMAs 10/20 del informe.
+El CLI ahora acepta `--start`, `--end`, `--split`, `--fast-ema`, `--slow-ema`
+y `--timeframe` (fechas UTC inclusivas, temporalidad 5m por defecto) además de
+`--cache` y `--local`. Sin esos argumentos reproduce la ventana y las EMAs
+10/20 del informe.

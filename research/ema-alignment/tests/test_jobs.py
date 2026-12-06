@@ -35,6 +35,7 @@ def test_default_params_last_months():
     assert params["months"] == 3
     assert params["fast_ema"] == 10
     assert params["slow_ema"] == 20
+    assert params["timeframe"] == "5m"
     assert params["start"] < params["split"] < params["end"]
 
 
@@ -52,6 +53,8 @@ def test_invalid_emas_are_rejected(tmp_path):
         manager.start(RunParams(date(2026, 1, 1), date(2026, 1, 10), fast_ema=20, slow_ema=10))
     with pytest.raises(InvalidParams):
         manager.start(RunParams(date(2026, 1, 1), date(2026, 1, 10), fast_ema=1, slow_ema=20))
+    with pytest.raises(InvalidParams):
+        manager.start(RunParams(date(2026, 1, 1), date(2026, 1, 10), timeframe="7m"))
 
 
 def test_job_lifecycle_and_reuse(tmp_path, monkeypatch):
@@ -62,10 +65,21 @@ def test_job_lifecycle_and_reuse(tmp_path, monkeypatch):
     monkeypatch.setattr("compute.app.jobs.evaluate_symbol", _fake_evaluate)
 
     meta = manager.start(
-        RunParams(date(2026, 1, 1), date(2026, 1, 10), date(2026, 1, 5), fast_ema=8, slow_ema=21)
+        RunParams(
+            date(2026, 1, 1),
+            date(2026, 1, 10),
+            date(2026, 1, 5),
+            fast_ema=8,
+            slow_ema=21,
+            timeframe="1h",
+        )
     )
     assert meta["status"] == "queued"
     assert meta["ema"] == {"fast": 8, "slow": 21}
+    assert meta["timeframe"] == "1h"
+    assert meta["params"]["timeframe"] == "1h"
+    assert meta["window"]["timeframe"] == "1h"
+    assert meta["window"]["bar_minutes"] == 60
 
     for _ in range(200):
         meta = manager.get(meta["id"])
@@ -82,9 +96,17 @@ def test_job_lifecycle_and_reuse(tmp_path, monkeypatch):
     assert len(result["rows"]) == 2
     assert len(result["periods"]) == 3
     assert result["ema"] == {"fast": 8, "slow": 21}
+    assert result["timeframe"] == "1h"
 
     reused = manager.start(
-        RunParams(date(2026, 1, 1), date(2026, 1, 10), date(2026, 1, 5), fast_ema=8, slow_ema=21)
+        RunParams(
+            date(2026, 1, 1),
+            date(2026, 1, 10),
+            date(2026, 1, 5),
+            fast_ema=8,
+            slow_ema=21,
+            timeframe="1h",
+        )
     )
     assert reused["reused"] is True
     assert reused["id"] == meta["id"]

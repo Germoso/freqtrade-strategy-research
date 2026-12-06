@@ -23,6 +23,12 @@ export interface RankRow {
   periods: Record<PeriodKey, PeriodMetrics>;
 }
 
+export interface TimeframeOption {
+  key: string;
+  label: string;
+  minutes: number;
+}
+
 export interface RunWindow {
   start: string;
   end: string;
@@ -30,7 +36,10 @@ export interface RunWindow {
   grid_start: string;
   grid_end: string;
   bars: number;
+  timeframe?: string;
+  bar_minutes?: number;
   warmup_days: number;
+  warmup_bars?: number;
 }
 
 export interface RunSummary {
@@ -53,10 +62,12 @@ export interface RunMeta {
     split: string;
     fast_ema?: number;
     slow_ema?: number;
+    timeframe?: string;
     force_refresh: boolean;
   };
   window: RunWindow;
   ema?: { fast: number; slow: number };
+  timeframe?: string;
   universe: { count: number; hash: string };
   progress: { total: number; done: number; failed: number; last_symbol: string | null };
   summary: RunSummary | null;
@@ -73,6 +84,7 @@ export interface RunResult {
   params: RunMeta["params"];
   window: RunWindow;
   ema?: { fast: number; slow: number };
+  timeframe?: string;
   universe: { count: number; hash: string };
   periods: { key: PeriodKey; label: string }[];
   rows: RankRow[];
@@ -99,7 +111,9 @@ export interface AppConfig {
     months: number;
     fast_ema: number;
     slow_ema: number;
+    timeframe: string;
   };
+  timeframes: TimeframeOption[];
   limits: {
     min_range_days: number;
     max_range_days: number;

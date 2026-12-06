@@ -17,9 +17,9 @@ const sans = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "EMA Rank — Research de alineación 5m en Bybit",
+  title: "EMA Rank — Research de alineación EMA en Bybit",
   description:
-    "Ranking interactivo de perpetuos de Bybit por rachas sostenidas de alineación de EMAs configurables en velas de 5 minutos.",
+    "Ranking interactivo de perpetuos de Bybit por rachas sostenidas de alineación de EMAs configurables, con temporalidad y ventana ajustables.",
   applicationName: "EMA Rank",
   robots: { index: true, follow: true },
   icons: { icon: "/favicon.svg" },
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 EMA Rank · investigación, no señal de inversión
               </p>
               <p className="font-mono uppercase tracking-[0.14em]">
-                Datos Bybit · velas 5m · UTC
+                Datos Bybit · velas configurables · UTC
               </p>
             </div>
           </footer>

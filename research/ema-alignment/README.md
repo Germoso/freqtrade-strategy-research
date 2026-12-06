@@ -1,8 +1,10 @@
 # EMA Rank — web de research
 
-Dashboard público para el estudio de alineación EMA10/EMA20 en velas de 5 minutos de Bybit.
-Permite elegir una ventana, lanzar el cálculo bajo demanda y explorar el ranking, los tramos y
-la serie de cada símbolo.
+Dashboard público para el estudio de alineación de EMAs en Bybit. Permite elegir la ventana,
+los periodos de EMA y la temporalidad de las velas, lanzar el cálculo bajo demanda y explorar
+el ranking, los tramos y la serie de cada símbolo.
+
+Temporalidades disponibles: `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h` y `4h`.
 
 El cálculo reutiliza el mismo núcleo Python que `rank_trends.py`:
 
@@ -27,8 +29,8 @@ web (Next.js :3000, público)
    │  proxy interno /api/*
    ▼
 compute (FastAPI :8000, solo red interna)
-   ├── Bybit API v5 (klines 5m)
-   ├── /data/cache  (feather por símbolo)
+   ├── Bybit API v5 (klines de la temporalidad elegida)
+   ├── /data/cache  (feather por símbolo y temporalidad)
    └── /data/runs   (resultado, CSV y series por símbolo)
 ```
 
@@ -80,7 +82,10 @@ cd research/ema-alignment
   --local /ruta/a/velas/freqtrade \
   --start 2026-08-01 \
   --end 2026-11-22 \
-  --split 2026-10-01
+  --split 2026-10-01 \
+  --fast-ema 10 \
+  --slow-ema 20 \
+  --timeframe 5m
 ```
 
 `--local` es opcional. Sin él descarga todo desde Bybit. El resultado por defecto se escribe en
@@ -142,6 +147,7 @@ La web queda en `http://localhost:3000`. La primera vez, el override crea la red
 | `DEFAULT_SLOW_EMA` | `20` | EMA lenta por defecto |
 | `MIN_EMA` | `2` | Periodo mínimo permitido para las EMAs |
 | `MAX_EMA` | `500` | Periodo máximo permitido para las EMAs |
+| `DEFAULT_TIMEFRAME` | `5m` | Temporalidad por defecto (`1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`) |
 
 `web`:
 
@@ -151,9 +157,10 @@ La web queda en `http://localhost:3000`. La primera vez, el override crea la red
 
 ### Recursos
 
-La configuración de Compose limita `compute` a 2 GB / 2 CPU y `web` a 512 MB / 1 CPU. La primera
-ventana de 114 días descarga unas 1.700 peticiones de velas y tarda varios minutos. Las siguientes
-ventanas reutilizan la caché y terminan en segundos si el rango ya está descargado.
+La configuración de Compose limita `compute` a 2 GB / 2 CPU y `web` a 512 MB / 1 CPU. El coste de
+la primera descarga depende de la temporalidad: una ventana de 114 días en 5m son unas 1.700
+peticiones, y en 1m puede ser unas cinco veces más. Las siguientes ventanas reutilizan la caché de
+esa temporalidad y terminan en segundos si el rango ya está descargado.
 
 ## API del servicio
 
@@ -161,7 +168,7 @@ ventanas reutilizan la caché y terminan en segundos si el rango ya está descar
 GET    /health
 GET    /api/config
 GET    /api/runs
-POST   /api/runs                     {start, end, split, fast_ema, slow_ema, force_refresh}
+POST   /api/runs                     {start, end, split, timeframe, fast_ema, slow_ema, force_refresh}
 GET    /api/runs/latest
 GET    /api/runs/{id}
 GET    /api/runs/{id}/result
@@ -171,8 +178,10 @@ POST   /api/runs/{id}/cancel
 ```
 
 Las fechas son días UTC inclusivos. El servicio calcula internamente el fin exclusivo y el
-calentamiento de 3 días. `split` es el primer día del segundo tramo. `fast_ema` y `slow_ema`
-definen la alineación (10/20 por defecto) y deben cumplir `2 ≤ fast_ema < slow_ema`.
+calentamiento, que es como mínimo 3 días o `slow_ema + 5` barras en la temporalidad elegida.
+`split` es el primer día del segundo tramo. `timeframe` selecciona la temporalidad de las velas.
+`fast_ema` y `slow_ema` definen la alineación (10/20 por defecto) y deben cumplir
+`2 ≤ fast_ema < slow_ema`.
 
 ## Seguridad y límites
 
@@ -181,7 +190,8 @@ definen la alineación (10/20 por defecto) y deben cumplir `2 ≤ fast_ema < slo
 - Universo fijo de 50 símbolos; no se aceptan símbolos arbitrarios.
 - Rango máximo configurable; por defecto 366 días.
 - `compute` no está expuesto a Internet.
-- Se reutiliza un resultado completado si la ventana, el corte y el universo coinciden.
+- Se reutiliza un resultado completado si la ventana, el corte, la temporalidad, las EMAs y el
+  universo coinciden.
 - No se modelan comisiones, funding, deslizamiento ni liquidez. Es una herramienta descriptiva,
   no una señal de inversión.
 

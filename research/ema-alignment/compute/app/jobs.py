@@ -14,7 +14,14 @@ from typing import Any
 
 import pandas as pd
 
-from ema_ranking import build_ranking, build_window, evaluate_symbol, json_safe
+from ema_ranking import (
+    TIMEFRAME_SPECS,
+    build_ranking,
+    build_window,
+    evaluate_symbol,
+    json_safe,
+    timeframe_spec,
+)
 
 from .settings import (
     CODE_VERSION,
@@ -24,6 +31,7 @@ from .settings import (
     DEFAULT_SLOW_EMA,
     DEFAULT_SPLIT,
     DEFAULT_START,
+    DEFAULT_TIMEFRAME,
     KEEP_RUNS,
     MAX_EMA,
     MAX_RANGE_DAYS,
@@ -55,6 +63,7 @@ class RunParams:
     split: date | None = None
     fast_ema: int = DEFAULT_FAST_EMA
     slow_ema: int = DEFAULT_SLOW_EMA
+    timeframe: str = DEFAULT_TIMEFRAME
     force_refresh: bool = False
 
 
@@ -91,6 +100,7 @@ def default_params(today: date | None = None) -> dict[str, str | int]:
         "months": DEFAULT_MONTHS,
         "fast_ema": DEFAULT_FAST_EMA,
         "slow_ema": DEFAULT_SLOW_EMA,
+        "timeframe": timeframe_spec(DEFAULT_TIMEFRAME).key,
     }
 
 
@@ -141,6 +151,14 @@ class JobManager:
                 "min_ema": MIN_EMA,
                 "max_ema": MAX_EMA,
             },
+            "timeframes": [
+                {
+                    "key": spec.key,
+                    "label": spec.label,
+                    "minutes": int(spec.delta.total_seconds() // 60),
+                }
+                for spec in TIMEFRAME_SPECS.values()
+            ],
             "universe": self.symbols,
             "universe_hash": self.universe_hash,
             "latest_run": latest,
@@ -154,8 +172,9 @@ class JobManager:
         return self.store.load_meta(run_id)
 
     def start(self, params: RunParams, client_ip: str = "unknown") -> dict:
-        window = self._window(params)
+        self._validate_timeframe(params)
         self._validate_emas(params)
+        window = self._window(params)
         params_key = self._params_key(window, params)
         if not params.force_refresh:
             existing = self.store.find_completed(params_key)
@@ -205,7 +224,13 @@ class JobManager:
     # ----------------------------------------------------------------- private
     def _window(self, params: RunParams):
         try:
-            window = build_window(params.start, params.end, params.split)
+            window = build_window(
+                params.start,
+                params.end,
+                params.split,
+                timeframe=params.timeframe,
+                slow_ema=params.slow_ema,
+            )
         except ValueError as error:
             message = str(error)
             if "start must be before end" in message:
@@ -233,9 +258,20 @@ class JobManager:
                 window.split.date().isoformat(),
                 str(params.fast_ema),
                 str(params.slow_ema),
+                timeframe_spec(params.timeframe).key,
             ]
         )
         return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+    def _validate_timeframe(self, params: RunParams) -> None:
+        try:
+            timeframe_spec(params.timeframe)
+        except ValueError as error:
+            raise InvalidParams(
+                "La temporalidad no es válida. Elige entre "
+                + ", ".join(TIMEFRAME_SPECS)
+                + "."
+            ) from error
 
     def _validate_emas(self, params: RunParams) -> None:
         if not MIN_EMA <= params.fast_ema < params.slow_ema <= MAX_EMA:
@@ -248,6 +284,8 @@ class JobManager:
         return f"{stamp}-{secrets.token_hex(3)}"
 
     def _new_meta(self, run_id: str, params: RunParams, window, params_key: str) -> dict:
+        warmup = window.start - window.grid[0]
+        warmup_bars = int(warmup / window.bar_delta)
         return {
             "id": run_id,
             "status": "queued",
@@ -260,10 +298,12 @@ class JobManager:
                 "split": window.split.date().isoformat(),
                 "fast_ema": params.fast_ema,
                 "slow_ema": params.slow_ema,
+                "timeframe": window.timeframe,
                 "force_refresh": params.force_refresh,
             },
             "params_key": params_key,
             "ema": {"fast": params.fast_ema, "slow": params.slow_ema},
+            "timeframe": window.timeframe,
             "window": {
                 "start": window.start.isoformat(),
                 "end": window.end.isoformat(),
@@ -271,7 +311,10 @@ class JobManager:
                 "grid_start": window.grid[0].isoformat(),
                 "grid_end": window.grid[-1].isoformat(),
                 "bars": len(window.grid),
-                "warmup_days": 3,
+                "timeframe": window.timeframe,
+                "bar_minutes": int(window.bar_delta.total_seconds() // 60),
+                "warmup_days": round(warmup / pd.Timedelta(days=1), 2),
+                "warmup_bars": warmup_bars,
             },
             "universe": {"count": len(self.symbols), "hash": self.universe_hash},
             "progress": {"total": len(self.symbols), "done": 0, "failed": 0, "last_symbol": None},
@@ -352,6 +395,7 @@ class JobManager:
                 "params": meta["params"],
                 "window": meta["window"],
                 "ema": meta.get("ema", {"fast": DEFAULT_FAST_EMA, "slow": DEFAULT_SLOW_EMA}),
+                "timeframe": meta.get("timeframe", DEFAULT_TIMEFRAME),
                 "universe": meta["universe"],
                 "periods": [
                     {"key": key, "label": label}

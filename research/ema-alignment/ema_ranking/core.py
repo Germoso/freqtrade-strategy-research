@@ -19,15 +19,50 @@ import requests
 import talib
 
 BYBIT_KLINE_URL = "https://api.bybit.com/v5/market/kline"
-CANDLE_FREQ = "5min"
-CANDLE_DELTA = pd.Timedelta(minutes=5)
 MIN_SUSTAINED_BARS = 24
 WARMUP_DAYS = 3
 BYBIT_LIMIT = 1000
 DEFAULT_FAST_EMA = 10
 DEFAULT_SLOW_EMA = 20
+DEFAULT_TIMEFRAME = "5m"
 
 Daily = str | pd.Timestamp
+
+
+@dataclass(frozen=True)
+class TimeframeSpec:
+    """Mapping between a public timeframe label and its data sources."""
+
+    key: str
+    freq: str
+    bybit: str
+    delta: pd.Timedelta
+    label: str
+
+
+TIMEFRAME_SPECS: dict[str, TimeframeSpec] = {
+    "1m": TimeframeSpec("1m", "1min", "1", pd.Timedelta(minutes=1), "1 minuto"),
+    "3m": TimeframeSpec("3m", "3min", "3", pd.Timedelta(minutes=3), "3 minutos"),
+    "5m": TimeframeSpec("5m", "5min", "5", pd.Timedelta(minutes=5), "5 minutos"),
+    "15m": TimeframeSpec("15m", "15min", "15", pd.Timedelta(minutes=15), "15 minutos"),
+    "30m": TimeframeSpec("30m", "30min", "30", pd.Timedelta(minutes=30), "30 minutos"),
+    "1h": TimeframeSpec("1h", "1h", "60", pd.Timedelta(hours=1), "1 hora"),
+    "2h": TimeframeSpec("2h", "2h", "120", pd.Timedelta(hours=2), "2 horas"),
+    "4h": TimeframeSpec("4h", "4h", "240", pd.Timedelta(hours=4), "4 horas"),
+}
+TIMEFRAMES: tuple[str, ...] = tuple(TIMEFRAME_SPECS)
+
+# Backwards-compatible aliases for the original 5-minute study.
+CANDLE_FREQ = TIMEFRAME_SPECS[DEFAULT_TIMEFRAME].freq
+CANDLE_DELTA = TIMEFRAME_SPECS[DEFAULT_TIMEFRAME].delta
+
+
+def timeframe_spec(value: str) -> TimeframeSpec:
+    key = str(value).strip().lower()
+    if key not in TIMEFRAME_SPECS:
+        allowed = ", ".join(TIMEFRAMES)
+        raise ValueError(f"unsupported timeframe: {value} (allowed: {allowed})")
+    return TIMEFRAME_SPECS[key]
 
 
 @dataclass(frozen=True)
@@ -38,6 +73,11 @@ class Window:
     end: pd.Timestamp
     split: pd.Timestamp
     grid: pd.DatetimeIndex
+    timeframe: str = DEFAULT_TIMEFRAME
+
+    @property
+    def bar_delta(self) -> pd.Timedelta:
+        return timeframe_spec(self.timeframe).delta
 
     @property
     def periods(self) -> tuple[tuple[str, pd.Timestamp, pd.Timestamp], ...]:
@@ -60,14 +100,21 @@ def build_window(
     end: Daily,
     split: Daily | None = None,
     warmup_days: int = WARMUP_DAYS,
+    timeframe: str = DEFAULT_TIMEFRAME,
+    slow_ema: int | None = None,
 ) -> Window:
     """Build a window.
 
     ``start`` and ``end`` are inclusive calendar dates in UTC. The returned
     ``end`` is exclusive (the day after the supplied ``end``). ``split`` is the
     first day of the second period; it defaults to the midpoint of the window.
+
+    ``timeframe`` selects the candle size. Warmup is at least ``warmup_days``
+    and, when ``slow_ema`` is supplied, at least ``slow_ema + 5`` bars so long
+    EMA periods have enough history on coarse timeframes.
     """
 
+    spec = timeframe_spec(timeframe)
     start_ts = _utc(start).normalize()
     end_ts = _utc(end).normalize() + pd.Timedelta(days=1)
     if start_ts >= end_ts:
@@ -85,10 +132,20 @@ def build_window(
     if not start_ts < split_ts < end_ts:
         raise ValueError("split must be strictly between start and end")
 
-    grid_start = (start_ts - pd.Timedelta(days=warmup_days)).floor(CANDLE_FREQ)
-    grid_end = end_ts.ceil(CANDLE_FREQ)
-    grid = pd.date_range(grid_start, grid_end, freq=CANDLE_FREQ, inclusive="left", tz="UTC")
-    return Window(start=start_ts, end=end_ts, split=split_ts, grid=grid)
+    warmup = pd.Timedelta(days=warmup_days)
+    if slow_ema is not None:
+        warmup = max(warmup, spec.delta * (int(slow_ema) + 5))
+
+    grid_start = (start_ts - warmup).floor(spec.freq)
+    grid_end = end_ts.ceil(spec.freq)
+    grid = pd.date_range(grid_start, grid_end, freq=spec.freq, inclusive="left", tz="UTC")
+    return Window(
+        start=start_ts,
+        end=end_ts,
+        split=split_ts,
+        grid=grid,
+        timeframe=spec.key,
+    )
 
 
 @dataclass
@@ -114,10 +171,15 @@ def _read_feather(path: Path) -> pd.DataFrame:
     return data
 
 
-def _local_candles(symbol: str, local: Path | None, grid: pd.DatetimeIndex) -> pd.DataFrame:
+def _local_candles(
+    symbol: str,
+    local: Path | None,
+    grid: pd.DatetimeIndex,
+    timeframe: str = DEFAULT_TIMEFRAME,
+) -> pd.DataFrame:
     if local is None:
         return pd.DataFrame(columns=["close", "volume"], index=grid[:0])
-    source = local / f"{symbol}_USDT_USDT-5m-futures.feather"
+    source = local / f"{symbol}_USDT_USDT-{timeframe_spec(timeframe).key}-futures.feather"
     if not source.exists():
         return pd.DataFrame(columns=["close", "volume"], index=grid[:0])
     data = _read_feather(source)
@@ -130,6 +192,7 @@ def _download_chunk(
     start_ms: int,
     end_ms: int,
     sleep: Callable[[float], None],
+    interval: str = TIMEFRAME_SPECS[DEFAULT_TIMEFRAME].bybit,
     retries: int = 4,
 ) -> list[list]:
     for attempt in range(retries):
@@ -139,7 +202,7 @@ def _download_chunk(
                 params=dict(
                     category="linear",
                     symbol=f"{symbol}USDT",
-                    interval=5,
+                    interval=interval,
                     start=start_ms,
                     end=end_ms,
                     limit=BYBIT_LIMIT,
@@ -164,10 +227,12 @@ def _download_missing(
     grid: pd.DatetimeIndex,
     sleep: Callable[[float], None],
     session: requests.Session | None = None,
+    timeframe: str = DEFAULT_TIMEFRAME,
 ) -> pd.DataFrame:
     if missing.empty:
         return pd.DataFrame(columns=["close", "volume"], index=grid[:0])
 
+    interval = timeframe_spec(timeframe).bybit
     owns_session = session is None
     session = session or requests.Session()
     rows: list[tuple[int, float, float]] = []
@@ -175,7 +240,14 @@ def _download_missing(
     try:
         for offset in range(0, len(timestamps), BYBIT_LIMIT):
             chunk = timestamps[offset:offset + BYBIT_LIMIT]
-            payload = _download_chunk(session, symbol, int(chunk[0]), int(chunk[-1]), sleep)
+            payload = _download_chunk(
+                session,
+                symbol,
+                int(chunk[0]),
+                int(chunk[-1]),
+                sleep,
+                interval=interval,
+            )
             rows.extend(
                 (int(row[0]), float(row[4]), float(row[5]))
                 for row in payload
@@ -202,18 +274,22 @@ def candles(
     force_refresh: bool = False,
     session: requests.Session | None = None,
     sleep: Callable[[float], None] = default_sleep,
+    timeframe: str = DEFAULT_TIMEFRAME,
 ) -> pd.DataFrame:
     """Load cached candles and download only the missing grid bars."""
 
+    spec = timeframe_spec(timeframe)
     cache = Path(cache)
     local_path = Path(local) if local is not None else None
     cache.mkdir(parents=True, exist_ok=True)
-    path = cache / f"{symbol}.feather"
+    path = cache / f"{symbol}-{spec.key}.feather"
+    legacy = cache / f"{symbol}.feather"
+    source = path if path.exists() else (legacy if spec.key == DEFAULT_TIMEFRAME and legacy.exists() else None)
 
-    cached = _read_feather(path) if path.exists() else pd.DataFrame(
+    cached = _read_feather(source) if source is not None else pd.DataFrame(
         columns=["close", "volume"], index=grid[:0]
     )
-    local_data = _local_candles(symbol, local_path, grid)
+    local_data = _local_candles(symbol, local_path, grid, timeframe=spec.key)
 
     if force_refresh:
         base = cached.loc[~cached.index.isin(grid)]
@@ -226,7 +302,14 @@ def candles(
         existing_grid = existing_grid[~existing_grid.index.duplicated(keep="last")]
 
     missing = grid.difference(existing_grid.index)
-    downloaded = _download_missing(symbol, missing, grid, sleep, session=session)
+    downloaded = _download_missing(
+        symbol,
+        missing,
+        grid,
+        sleep,
+        session=session,
+        timeframe=spec.key,
+    )
 
     parts = [base, local_data if not force_refresh else None, downloaded]
     data = pd.concat([part for part in parts if part is not None and len(part)])
@@ -318,9 +401,10 @@ def analyze(
     data = data.reindex(window.grid)
     signal = signals(data, fast_ema=fast_ema, slow_ema=slow_ema)
 
-    distance = data.close.diff().abs().rolling(24).sum()
-    er = (data.close.diff(24).abs() / distance).mask(distance.eq(0), 0)
-    er = er.loc[(er.index.minute == 55) & (er.index.hour % 2 == 1)]
+    distance = data.close.diff().abs().rolling(MIN_SUSTAINED_BARS).sum()
+    er = (data.close.diff(MIN_SUSTAINED_BARS).abs() / distance).mask(distance.eq(0), 0)
+    # One sample per 24-bar block, independent of the selected timeframe.
+    er = er.iloc[MIN_SUSTAINED_BARS - 1 :: MIN_SUSTAINED_BARS]
 
     periods: dict[str, dict] = {}
     for key, begin, end in window.periods:
@@ -375,6 +459,7 @@ def evaluate_symbol(
         force_refresh=force_refresh,
         session=session,
         sleep=sleep,
+        timeframe=window.timeframe,
     )
     return analyze(data, window, fast_ema=fast_ema, slow_ema=slow_ema)
 

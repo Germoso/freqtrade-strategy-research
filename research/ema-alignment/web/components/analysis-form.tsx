@@ -34,6 +34,7 @@ export function AnalysisForm({
   const [start, setStart] = useState(config.defaults.start);
   const [end, setEnd] = useState(config.defaults.end);
   const [split, setSplit] = useState(config.defaults.split);
+  const [timeframe, setTimeframe] = useState(config.defaults.timeframe);
   const [fastEma, setFastEma] = useState(String(config.defaults.fast_ema));
   const [slowEma, setSlowEma] = useState(String(config.defaults.slow_ema));
   const [forceRefresh, setForceRefresh] = useState(false);
@@ -105,6 +106,7 @@ export function AnalysisForm({
           start,
           end,
           split,
+          timeframe,
           fast_ema: fast,
           slow_ema: slow,
           force_refresh: forceRefresh,
@@ -180,7 +182,22 @@ export function AnalysisForm({
         </label>
       </div>
 
-      <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+      <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
+        <label className="block">
+          <span className="field-label">Temporalidad</span>
+          <select
+            className="input mt-1.5"
+            value={timeframe}
+            onChange={(event) => setTimeframe(event.target.value)}
+            required
+          >
+            {config.timeframes.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.key} · {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="block">
           <span className="field-label">EMA rápida</span>
           <input
@@ -235,6 +252,7 @@ export function AnalysisForm({
             setStart(config.defaults.start);
             setEnd(config.defaults.end);
             setSplit(config.defaults.split);
+            setTimeframe(config.defaults.timeframe);
             setFastEma(String(config.defaults.fast_ema));
             setSlowEma(String(config.defaults.slow_ema));
             setSplitTouched(true);

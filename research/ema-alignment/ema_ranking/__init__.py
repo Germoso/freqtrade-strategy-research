@@ -4,8 +4,12 @@ from .core import (
     CANDLE_FREQ,
     DEFAULT_FAST_EMA,
     DEFAULT_SLOW_EMA,
+    DEFAULT_TIMEFRAME,
     MIN_SUSTAINED_BARS,
+    TIMEFRAMES,
+    TIMEFRAME_SPECS,
     WARMUP_DAYS,
+    TimeframeSpec,
     Window,
     Ranking,
     analyze,
@@ -17,14 +21,19 @@ from .core import (
     measures,
     signals,
     sustained,
+    timeframe_spec,
 )
 
 __all__ = [
     "CANDLE_FREQ",
     "DEFAULT_FAST_EMA",
     "DEFAULT_SLOW_EMA",
+    "DEFAULT_TIMEFRAME",
     "MIN_SUSTAINED_BARS",
+    "TIMEFRAMES",
+    "TIMEFRAME_SPECS",
     "WARMUP_DAYS",
+    "TimeframeSpec",
     "Window",
     "Ranking",
     "analyze",
@@ -36,4 +45,5 @@ __all__ = [
     "measures",
     "signals",
     "sustained",
+    "timeframe_spec",
 ]
